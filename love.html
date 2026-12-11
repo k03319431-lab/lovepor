@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แชทกับที่รัก</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'Tahoma', sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ffd6e8 0%, #ffe9f3 50%, #ffc9de 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+  }
+  .chat-container {
+    width: 100%;
+    max-width: 480px;
+    height: 92vh;
+    background: #fff5fa;
+    border-radius: 25px;
+    box-shadow: 0 15px 40px rgba(255, 105, 180, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 2px solid #ffb3d1;
+  }
+  .chat-header {
+    background: linear-gradient(135deg, #ff8fb8, #ff69b4);
+    color: white;
+    padding: 16px;
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: bold;
+    box-shadow: 0 3px 10px rgba(255, 105, 180, 0.3);
+    letter-spacing: 0.5px;
+  }
+  .chat-header small { display: block; font-size: 0.75rem; font-weight: normal; opacity: 0.9; margin-top: 3px; }
+  
+  .chat-box {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: radial-gradient(circle at 10% 20%, #ffe4ef 0%, transparent 40%), radial-gradient(circle at 90% 80%, #ffd6e8 0%, transparent 40%), #fff5fa;
+  }
+  .chat-box::-webkit-scrollbar { width: 6px; }
+  .chat-box::-webkit-scrollbar-thumb { background: #ffb3d1; border-radius: 10px; }
+
+  .msg {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    word-wrap: break-word;
+    animation: pop 0.25s ease;
+    white-space: pre-wrap;
+  }
+  @keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .msg.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #ff9ec7, #ff69b4);
+    color: white;
+    border-bottom-right-radius: 5px;
+    box-shadow: 0 3px 8px rgba(255, 105, 180, 0.3);
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: white;
+    color: #8a3d63;
+    border: 1.5px solid #ffc9de;
+    border-bottom-left-radius: 5px;
+    box-shadow: 0 3px 8px rgba(255, 182, 210, 0.35);
+  }
+  .msg .time {
+    display: block;
+    font-size: 0.65rem;
+    opacity: 0.7;
+    margin-top: 4px;
+    text-align: right;
+  }
+  .msg.bot .time { text-align: left; }
+
+  .typing {
+    align-self: flex-start;
+    background: white;
+    border: 1.5px solid #ffc9de;
+    border-radius: 18px;
+    padding: 12px 16px;
+    display: none;
+    margin-bottom: 10px;
+  }
+  .typing span {
+    display: inline-block;
+    width: 8px; height: 8px;
+    margin: 0 2px;
+    background: #ff8fb8;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  /* Quick Reply Buttons (แสดงทุกคำ) */
+  .quick-replies-wrapper {
+    background: #fff5fa;
+    border-top: 1px solid #ffd6e8;
+    max-height: 150px;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .quick-replies-wrapper::-webkit-scrollbar { height: 4px; width: 4px; }
+  .quick-replies-wrapper::-webkit-scrollbar-thumb { background: #ffb3d1; border-radius: 10px; }
+
+  .quick-category {
+    font-size: 0.75rem;
+    color: #d16b9b;
+    margin: 6px 0 4px 4px;
+    font-weight: bold;
+  }
+  .quick-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .quick-btn {
+    background: white;
+    border: 1.5px solid #ffb3d1;
+    color: #ff69b4;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: 0.2s;
+    white-space: nowrap;
+  }
+  .quick-btn:hover { background: #ffe4ef; }
+  .quick-btn:active { transform: scale(0.95); }
+
+  .input-area {
+    display: flex;
+    padding: 12px;
+    background: white;
+    border-top: 2px solid #ffd6e8;
+    gap: 8px;
+  }
+  .input-area input {
+    flex: 1;
+    border: 2px solid #ffc9de;
+    border-radius: 25px;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    outline: none;
+    color: #8a3d63;
+    background: #fff5fa;
+    transition: 0.2s;
+  }
+  .input-area input:focus { border-color: #ff69b4; background: white; }
+  .input-area input::placeholder { color: #ffb3d1; }
+  .input-area button {
+    border: none;
+    background: linear-gradient(135deg, #ff8fb8, #ff69b4);
+    color: white;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    font-size: 1rem;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(255, 105, 180, 0.4);
+    transition: 0.2s;
+  }
+  .input-area button:active { transform: scale(0.92); }
+
+  .heart-float {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.2rem;
+    animation: floatUp 2.5s ease-out forwards;
+    z-index: 999;
+  }
+  @keyframes floatUp {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(-120px) scale(0.4); }
+  }
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    ที่รักของเค้า
+    <small>พิมพ์คุยกับบอทคนขี้งอนได้เลยน้าา~</small>
+  </div>
+  
+  <div class="chat-box" id="chatBox">
+    <div class="msg bot">
+      มออออออออนิ่งงงงงงค้าบบบบบบที่รักกกกของงงงเค้าา
+      <span class="time" id="welcomeTime"></span>
+    </div>
+  </div>
+  
+  <div class="typing" id="typing">
+    <span></span><span></span><span></span>
+  </div>
+
+  <!-- ปุ่มกดส่งด่วน (แสดงทุกคำถาม) -->
+  <div class="quick-replies-wrapper" id="quickReplies">
+    <!-- จะถูกสร้างด้วย JavaScript -->
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="พิมพ์ข้อความ..." autocomplete="off">
+    <button id="sendBtn">ส่ง</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ระบบวิเคราะห์คำถามและจับคู่คำตอบ (Smart NLP Engine)
+   ============================================================ */
+
+function timeStr() {
+  const d = new Date();
+  return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+}
+
+// คลังคำถาม-คำตอบ (Knowledge Base) พร้อมหมวดหมู่
+const KB = [
+  {
+    category: "ความคิดถึง",
+    items: [
+      { keywords: ["คิดถึง", "คิดถึ", "คิดฮอด", "miss"], reply: "เค้าาคิดดดถึงงงที่รักกมากกๆๆเลยยยน่าาที่รักกของเค้าาคิดดดถึงงงที่สุดดในโลกของเค้าาเลยยน่าาที่รักก" }
+    ]
+  },
+  {
+    category: "การกิน",
+    items: [
+      { keywords: ["กินข้าว", "ข้าวเที่ยง", "ข้าวเย็น", "มื้อเที่ยง", "มื้อเย็น", "อาหาร"], reply: "กินนข้าววเยอะๆๆด้วยยน่าาที่รักขกองงเค้าา" },
+      { keywords: ["ยังไม่กิน", "ยังไม่ได้กิน", "จะไปกิน", "เดี๋ยวไปกิน"], reply: "ที่รักกยังไม่กินต้องรีบไปกินน่าาเดี๋ยวจะเจ็บท้องน่าาที่รักก" },
+      { keywords: ["อิ่ม", "อิ่มแล้ว", "อิ่มละ"], reply: "อร่อยยไหมค้าบบบบบบที่รักก" },
+      { keywords: ["อร่อย", "อร่อยมาก"], reply: "ค้าบบบบที่รักกของงเค้าาต้องงกินนเยอะๆๆน่าาคนเก่งของงเค้าาา" }
+    ]
+  },
+  {
+    category: "ความเป็นอยู่",
+    items: [
+      { keywords: ["หนาว", "หนาวมาก", "หนาวจัง"], reply: "ห่มมผ้าาด้วยยน่าาาคนเก่งงของงเค้าามันนหนาววมากๆๆเลยยน่าาาที่รักกของงเค้าาเป็นนห่วงทที่รักกมากกๆๆเบยยน่าาที่รักกของงเค้าาาเด๊่วจะไม่สบายตัวเอาน่าาา" },
+      { keywords: ["เหนื่อย", "เหนื่อยจัง", "เหนื่อยมาก", "สู้ๆ", "สู้"], reply: "สู้ๆๆๆน่าาคนเก่งงของงเค้าเป็นนกำลังงใจให้ที่รักกมากๆๆๆๆเลยยยน่าาาที่รักกของงเค้าาเหนื่อยยมากอดดกันนน่าาาคนเก่งงของงงเค้าาหมูอ้วนนของงเค้าา" }
+    ]
+  },
+  {
+    category: "การขายของ",
+    items: [
+      { keywords: ["ขายของ", "ติ๊กต๊อก", "tiktok", "ขาย"], reply: "วันนี้ขายของในติ๊กต๊อกได้ยังค้าบบบบบที่รักกของงเค้าา" },
+      { keywords: ["ขายไม่ได้", "ไม่ได้", "ไม่ดี"], reply: "เค้าาขอให้มีคนซื้อน่าาาคนเก่งงของงเค้าาาาต้องงมีคนซื้อเยอะๆๆๆน่าาคนเกงงของงเค้าเนี่ย" },
+      { keywords: ["ขายได้", "ได้", "ปัง"], reply: "ปาดดดเก่งงจังงงเลยยยเเฟนของงเค้าาเป็นนกำลังงใจให้ที่รักกตลอดเลยน่าาคนเก่งงของงเค้าาขอให้รวยๆๆเลยยน่าาาที่รักกของงเค้าา" }
+    ]
+  },
+  {
+    category: "ความรัก",
+    items: [
+      { keywords: ["มอออออนิ่งงงงค่าาาาาาาที่รักกกกกของงเค้าา", "หวัดดี", "ดีจ้า", "hi", "hello", "มอนิ่ง"], reply: "มออออออออนิ่งงงงงงค้าบบบบบบที่รักกกกของงงงเค้าา" },
+      { keywords: ["รักเค้าาาไหมค่าาาที่รักกกกก", "รักป่ะ", "รักมั้ย", "love"], reply: "รักกกกกกที่สุดในโลกเลยยยยน่าาที่รักกของงเค้าาาา" }
+    ]
+  }
+];
+
+// ฟังก์ชันคำนวณความคล้ายคลึงของข้อความ (Levenshtein Distance)
+function getEditDistance(a, b) {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const matrix = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j] + 1
+        );
+      }
+    }
+  }
+  return matrix[b.length][a.length];
+}
+
+// ระบบวิเคราะห์หาคำตอบที่ใกล้เคียงที่สุด
+function getReply(raw) {
+  const text = raw.toLowerCase().trim();
+  if (!text) return "ที่รักกพิมพ์อะไรมาเนี่ยยยย";
+
+  let bestReply = null;
+  let bestScore = -1;
+
+  for (const group of KB) {
+    for (const item of group.items) {
+      let maxSim = 0;
+      
+      for (const kw of item.keywords) {
+        const keyword = kw.toLowerCase();
+        
+        // 1. ตรงเป๊ะ
+        if (text.includes(keyword)) {
+          maxSim = Math.max(maxSim, 100);
+        } else {
+          // 2. พิมพ์ผิด/ใกล้เคียง
+          const words = text.split(/\s+/);
+          for (const word of words) {
+            if (word.length >= 2) {
+              const dist = getEditDistance(word, keyword);
+              const maxLen = Math.max(word.length, keyword.length);
+              const similarity = ((maxLen - dist) / maxLen) * 100;
+              if (similarity > 60) {
+                maxSim = Math.max(maxSim, similarity);
+              }
+            }
+          }
+          const distAll = getEditDistance(text, keyword);
+          const maxLenAll = Math.max(text.length, keyword.length);
+          const simAll = ((maxLenAll - distAll) / maxLenAll) * 100;
+          if (simAll > 60) {
+            maxSim = Math.max(maxSim, simAll);
+          }
+        }
+      }
+
+      if (maxSim > bestScore) {
+        bestScore = maxSim;
+        bestReply = item.reply;
+      }
+    }
+  }
+
+  if (bestReply && bestScore > 50) {
+    return bestReply;
+  }
+
+  const defaults = [
+    "ที่รักกกของงเค้าาาาพิมพ์อะไรมาเนี่ยยยย",
+    "เค้าาฟังงงอยู่ตรงนี้เสมอนะที่รักก",
+    "คิดถึงงงที่รักกจังงงเลยยยยย",
+    "ที่รักกของงเค้าาาดื่มน้ำด้วยนะค้าบบบบบ",
+    "ทำอะไรอยู่ค้าบบบที่รักกของเค้าา"
+  ];
+  return defaults[Math.floor(Math.random() * defaults.length)];
+}
+
+/* ============================================================
+   ส่วนจัดการหน้าจอแชท
+   ============================================================ */
+const chatBox = document.getElementById('chatBox');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const typingEl = document.getElementById('typing');
+const quickReplies = document.getElementById('quickReplies');
+
+document.getElementById('welcomeTime').textContent = timeStr();
+
+// สร้างปุ่มคำถามด่วน (แสดงทุกคำจากคลัง)
+function buildQuickReplies() {
+  quickReplies.innerHTML = ''; // เคลียร์ก่อน
+  for (const group of KB) {
+    // สร้างหัวข้อหมวดหมู่
+    const catDiv = document.createElement('div');
+    catDiv.className = 'quick-category';
+    catDiv.textContent = group.category;
+    quickReplies.appendChild(catDiv);
+
+    // สร้างกลุ่มปุ่ม
+    const groupDiv = document.createElement('div');
+    groupDiv.className = 'quick-group';
+
+    for (const item of group.items) {
+      // ใช้คำแรกใน keywords เป็นข้อความบนปุ่ม
+      const btnText = item.keywords[0];
+      const btn = document.createElement('button');
+      btn.className = 'quick-btn';
+      btn.textContent = btnText;
+      btn.onclick = () => {
+        userInput.value = btnText;
+        send();
+      };
+      groupDiv.appendChild(btn);
+    }
+    quickReplies.appendChild(groupDiv);
+  }
+}
+
+buildQuickReplies(); // เรียกใช้งาน
+
+function addMsg(text, who) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  div.innerHTML = text.replace(/</g, '&lt;').replace(/\n/g, '<br>');
+  const t = document.createElement('span');
+  t.className = 'time';
+  t.textContent = timeStr();
+  div.appendChild(t);
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function spawnHeart(x, y) {
+  const heart = document.createElement('div');
+  heart.className = 'heart-float';
+  heart.textContent = ['❤️','💖','💕','💗','💓'][Math.floor(Math.random()*5)];
+  heart.style.left = x + 'px';
+  heart.style.top = y + 'px';
+  document.body.appendChild(heart);
+  setTimeout(() => heart.remove(), 2500);
+}
+
+function send() {
+  const text = userInput.value.trim();
+  if (!text) return;
+
+  addMsg(text, 'user');
+  spawnHeart(window.innerWidth/2, window.innerHeight - 80);
+  userInput.value = '';
+
+  typingEl.style.display = 'flex';
+  chatBox.appendChild(typingEl);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  const reply = getReply(text);
+  const delay = 600 + Math.random() * 800;
+
+  setTimeout(() => {
+    typingEl.style.display = 'none';
+    addMsg(reply, 'bot');
+  }, delay);
+}
+
+sendBtn.addEventListener('click', send);
+userInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') send();
+});
+</script>
+</body>
+</html>
